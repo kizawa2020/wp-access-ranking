@@ -1,0 +1,460 @@
+/* WP Access Ranking - 管理ランキングページ */
+.war-wrap .war-controls {
+	margin: 12px 0;
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+.war-wrap .war-control-group {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 14px;
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+}
+.war-wrap .war-control-title {
+	display: block;
+	width: 100%;
+	font-weight: 600;
+	color: #1d2327;
+	margin: 0 0 6px;
+}
+.war-wrap .war-controls label {
+	font-weight: 600;
+}
+.war-wrap .war-controls input[type="date"] {
+	padding: 2px 6px;
+}
+.war-wrap .war-quick {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+.war-wrap .war-tabs {
+	margin-top: 8px;
+}
+.war-wrap .war-note {
+	margin: 8px 0;
+	color: #8a6d00;
+}
+.war-wrap .war-search {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 10px 0 0;
+}
+.war-wrap .war-search-label {
+	font-weight: 600;
+	color: #1d2327;
+}
+.war-wrap .war-search-input {
+	min-width: 280px;
+	max-width: 100%;
+	padding: 4px 8px;
+}
+.war-wrap .war-search-count {
+	font-size: 12px;
+	color: #646970;
+}
+.war-wrap .war-category-wrap {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+.war-wrap .war-category-filter {
+	max-width: 240px;
+}
+.war-wrap .war-status {
+	min-height: 1.4em;
+	margin: 8px 0 0;
+	font-size: 12px;
+	color: #646970;
+}
+.war-wrap .war-status.war-error {
+	color: #b32d2e;
+	font-weight: 600;
+}
+.war-wrap .war-pager {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin: 10px 0 0;
+}
+.war-wrap .war-pager:empty {
+	margin: 0;
+}
+.war-wrap .war-pager-info {
+	font-size: 12px;
+	color: #646970;
+}
+.war-wrap .war-pager-nav {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+.war-wrap .war-pager-cur {
+	font-size: 12px;
+	color: #1d2327;
+	padding: 0 8px;
+	white-space: nowrap;
+}
+.war-wrap table.widefat {
+	margin-top: 8px;
+}
+.war-wrap td.war-num,
+.war-wrap th.war-num {
+	text-align: right;
+	white-space: nowrap;
+}
+/* 順位列は数字だけなので狭い固定幅にする(列数の少ないタブで広がりすぎるのを防ぐ)。 */
+.war-wrap th.war-col-rank,
+.war-wrap td.war-col-rank {
+	width: 4.5em;
+	white-space: nowrap;
+	text-align: center;
+}
+.war-wrap th.war-sortable {
+	cursor: pointer;
+	user-select: none;
+	white-space: nowrap;
+}
+.war-wrap th.war-sortable:hover {
+	background: #f0f0f1;
+}
+.war-wrap th.war-sorted {
+	color: #2271b1;
+}
+.war-sort-arrow {
+	font-size: 10px;
+	opacity: 0.55;
+	margin-left: 2px;
+}
+.war-wrap th.war-sorted .war-sort-arrow {
+	opacity: 1;
+}
+.war-wrap .war-csv-buttons {
+	display: flex;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+.war-wrap .war-summary {
+	display: flex;
+	gap: 16px;
+	flex-wrap: wrap;
+	margin: 12px 0 16px;
+}
+.war-wrap .war-summary:empty {
+	display: none;
+}
+.war-wrap .war-summary-card {
+	display: flex;
+	flex-direction: column;
+	min-width: 160px;
+	padding: 14px 18px;
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-left-width: 4px;
+	border-radius: 6px;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.war-wrap .war-summary-pv {
+	border-left-color: #2271b1;
+}
+.war-wrap .war-summary-posts {
+	border-left-color: #00a32a;
+}
+.war-wrap .war-summary-clickable {
+	cursor: pointer;
+	transition: box-shadow 0.12s ease, transform 0.12s ease;
+}
+.war-wrap .war-summary-clickable:hover {
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+	transform: translateY(-1px);
+}
+.war-wrap .war-summary-clickable:focus {
+	outline: 2px solid #2271b1;
+	outline-offset: 1px;
+}
+.war-wrap .war-summary-posts.war-summary-active {
+	background: #edfaef;
+	border-color: #00a32a;
+	box-shadow: 0 0 0 1px #00a32a inset;
+}
+.war-wrap .war-summary-site {
+	border-left-color: #8c8f94;
+	background: #f6f7f7;
+}
+.war-wrap .war-summary-label {
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	color: #646970;
+	margin-bottom: 4px;
+}
+.war-wrap .war-summary-value {
+	font-size: 30px;
+	line-height: 1.1;
+	font-weight: 700;
+	color: #1d2327;
+}
+.war-wrap .war-summary-pv .war-summary-value {
+	color: #135e96;
+}
+.war-wrap .war-summary-posts .war-summary-value {
+	color: #007017;
+}
+.war-wrap .war-summary-site .war-summary-value {
+	color: #50575e;
+}
+.war-wrap .war-summary-unit {
+	font-size: 14px;
+	font-weight: 600;
+	color: #646970;
+	margin-left: 3px;
+}
+.war-wrap .war-summary-sub {
+	font-size: 11px;
+	color: #8c8f94;
+	margin-top: 3px;
+}
+.war-wrap td.war-url {
+	max-width: 320px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.war-wrap td.war-url a {
+	font-size: 12px;
+}
+
+/* ---------- 流入元ポップアップ(記事名クリックでモーダル表示) ---------- */
+.war-wrap .war-title-cell {
+	padding: 0;
+}
+.war-wrap .war-drill-toggle {
+	display: flex;
+	align-items: baseline;
+	gap: 6px;
+	width: 100%;
+	padding: 8px 10px;
+	background: none;
+	border: 0;
+	cursor: pointer;
+	text-align: left;
+	font: inherit;
+	color: #2271b1;
+}
+.war-wrap .war-drill-toggle:hover {
+	background: #f0f6fc;
+	color: #135e96;
+}
+.war-wrap .war-drill-toggle.war-drill-disabled {
+	color: #1d2327;
+	cursor: default;
+}
+.war-wrap .war-drill-icon {
+	font-size: 12px;
+	flex: 0 0 auto;
+	opacity: .7;
+}
+.war-wrap .war-drill-title {
+	flex: 1 1 auto;
+	text-decoration: underline;
+	text-decoration-color: rgba(34, 113, 177, .35);
+	text-underline-offset: 2px;
+}
+.war-wrap .war-drill-toggle.war-drill-disabled .war-drill-title {
+	text-decoration: none;
+}
+
+/* モーダル本体(body 直下のため .war-wrap でスコープしない) */
+.war-modal-overlay {
+	position: fixed;
+	inset: 0;
+	z-index: 100000;
+	background: rgba(0, 0, 0, .5);
+	display: flex;
+	align-items: flex-start;
+	justify-content: center;
+	padding: 8vh 16px 16px;
+}
+.war-modal {
+	background: #fff;
+	color: #1d2327;
+	width: 100%;
+	max-width: 560px;
+	max-height: 80vh;
+	border-radius: 8px;
+	box-shadow: 0 10px 40px rgba(0, 0, 0, .3);
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+.war-modal-header {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 14px 16px;
+	border-bottom: 1px solid #e0e0e0;
+}
+.war-modal-titles {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+.war-modal-title {
+	font-size: 15px;
+	font-weight: 700;
+	line-height: 1.3;
+	word-break: break-word;
+}
+.war-modal-period {
+	font-size: 12px;
+	color: #646970;
+}
+.war-modal-close {
+	flex: 0 0 auto;
+	background: none;
+	border: 0;
+	font-size: 24px;
+	line-height: 1;
+	cursor: pointer;
+	color: #646970;
+	padding: 0 4px;
+}
+.war-modal-close:hover {
+	color: #1d2327;
+}
+.war-modal-body {
+	padding: 14px 16px 16px;
+	overflow-y: auto;
+}
+
+.war-source-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 14px;
+}
+.war-source-table thead th {
+	text-align: left;
+	font-weight: 600;
+	color: #646970;
+	font-size: 12px;
+	padding: 2px 10px 8px;
+	border-bottom: 1px solid #e0e0e0;
+	white-space: nowrap;
+}
+.war-source-table th.war-src-col-sum,
+.war-source-table td.war-src-sum,
+.war-source-table td.war-src-val {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+.war-source-table td {
+	padding: 6px 10px;
+	vertical-align: top;
+}
+/* チャネルブロックの先頭行に上罫線を引き、ブロックの区切りを示す。 */
+.war-source-table tr.war-src-first > td {
+	border-top: 1px solid #ededed;
+}
+.war-source-table tbody tr.war-src-first:first-child > td {
+	border-top: 0;
+}
+.war-source-table td.war-src-ch {
+	font-weight: 600;
+	color: #2c3338;
+	white-space: nowrap;
+}
+.war-source-table td.war-src-sum {
+	color: #135e96;
+	font-weight: 600;
+	white-space: nowrap;
+}
+.war-source-table td.war-src-name {
+	color: #2c3338;
+	width: 100%;
+}
+.war-source-table td.war-src-val {
+	color: #50575e;
+	white-space: nowrap;
+}
+.war-source-foot {
+	margin: 10px 0 0;
+	font-size: 11px;
+	color: #8c8f94;
+}
+.war-source-cap {
+	margin: 4px 0 0;
+	font-size: 11px;
+	color: #8c8f94;
+}
+.war-source-loading,
+.war-source-empty,
+.war-source-error {
+	margin: 4px 0;
+	font-size: 13px;
+	color: #646970;
+}
+.war-source-error {
+	color: #b32d2e;
+}
+
+/* モーダル内セクション(流入元・検索ワード) */
+.war-modal-section + .war-modal-section {
+	margin-top: 18px;
+	padding-top: 14px;
+	border-top: 1px solid #e0e0e0;
+}
+.war-search-head {
+	font-size: 13px;
+	font-weight: 700;
+	color: #1d2327;
+	margin-bottom: 8px;
+}
+.war-search-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 13px;
+}
+.war-search-table thead th {
+	text-align: left;
+	font-weight: 600;
+	color: #646970;
+	font-size: 12px;
+	padding: 2px 8px 8px;
+	border-bottom: 1px solid #e0e0e0;
+	white-space: nowrap;
+}
+.war-search-table th.war-sq-num,
+.war-search-table td.war-sq-num {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+.war-search-table td {
+	padding: 5px 8px;
+	border-top: 1px solid #ededed;
+	vertical-align: top;
+}
+.war-search-table td.war-sq-word {
+	color: #2c3338;
+	word-break: break-word;
+}
+.war-search-table td.war-sq-num {
+	color: #50575e;
+}
+
+@media screen and (max-width: 782px) {
+	.war-modal-overlay {
+		padding: 4vh 10px 10px;
+	}
+}

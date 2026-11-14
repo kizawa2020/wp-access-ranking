@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="960" viewBox="0 0 1060 960" font-family="'Hiragino Sans','Noto Sans JP','BIZ UDPGothic',sans-serif">
+  <rect x="0" y="0" width="1060" height="960" fill="#f4f6f9"/>
+  <text x="530" y="40" text-anchor="middle" font-size="24" font-weight="bold" fill="#1a2733">WP Access Ranking 構成図（WordPress 完結・v2.0.0）</text>
+
+  <!-- WordPress boundary -->
+  <rect x="40" y="70" width="650" height="812" rx="10" fill="#eef4fb" stroke="#2b6cb0" stroke-width="2.5"/>
+  <text x="60" y="98" font-size="18" font-weight="bold" fill="#2b6cb0">WordPress サイト（プラグイン単体で完結・他サイト再利用可）</text>
+
+  <!-- Admin page -->
+  <rect x="70" y="115" width="590" height="172" rx="8" fill="#ffffff" stroke="#4a5568" stroke-width="1.5"/>
+  <text x="86" y="140" font-size="15" font-weight="bold" fill="#1a2733">管理画面「アクセスランキング」ページ（JS + REST）</text>
+  <text x="92" y="164" font-size="13" fill="#2d3748">・日付範囲ピッカー(開始/終了) ＋ クイック範囲(今日/昨日/7日/30日/今月/先月/今年/去年)</text>
+  <text x="92" y="186" font-size="13" fill="#2d3748">・タブ: 全体 / 投稿者別PV / 投稿者別記事数 / カテゴリ別PV / 自分の記事</text>
+  <text x="92" y="208" font-size="13" fill="#2d3748">・検索 / カテゴリ階層フィルタ / ページ送り / サマリーカード / CSV(絞り込み結果)</text>
+  <text x="92" y="230" font-size="13" fill="#2d3748">・列ヘッダで<tspan font-weight="bold" fill="#1a4d7a">表示ソート</tspan>(順位/公開日/投稿者/PV/記事数・既定列に▲▼)。CSV も表示順に連動</text>
+  <text x="92" y="252" font-size="13" fill="#2d3748">・記事名クリック → <tspan font-weight="bold" fill="#8a5a00">流入元・検索ワードのモーダル</tspan>（遅延取得・クライアントキャッシュ）</text>
+  <text x="92" y="274" font-size="13" fill="#2d3748">・カテゴリ名クリック → <tspan font-weight="bold" fill="#8a5a00">カテゴリ配下をまとめた</tspan>流入元・検索ワードのモーダル</text>
+
+  <!-- arrow admin -> rest -->
+  <line x1="365" y1="287" x2="365" y2="312" stroke="#2b6cb0" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="375" y="305" font-size="11" fill="#2b6cb0">fetch（X-WP-Nonce）</text>
+
+  <!-- REST handler -->
+  <rect x="70" y="312" width="590" height="132" rx="8" fill="#ffffff" stroke="#4a5568" stroke-width="1.5"/>
+  <text x="86" y="336" font-size="15" font-weight="bold" fill="#1a2733">REST ハンドラ /war/v1/*  （nonce 検証 + ロール別権限）</text>
+  <text x="92" y="356" font-size="12.5" fill="#2d3748">/ranking（全タブ=edit_posts・寄稿者以上）</text>
+  <text x="92" y="374" font-size="12.5" fill="#2d3748">/source?path= ・ /searchterms?url=（記事別）</text>
+  <text x="92" y="392" font-size="12.5" fill="#2d3748">/source-category?cat= ・ /searchterms-category?cat=（カテゴリ別）</text>
+  <text x="92" y="410" font-size="12.5" fill="#2d3748">/export.csv（クライアント生成に移行）  ・ /diag（GA4＋GSC 疎通テスト）</text>
+  <text x="92" y="428" font-size="11.5" fill="#718096">※ ドリルダウンは edit_posts。GSC OFF/未設定なら /searchterms* は 409・日次上限ガード</text>
+
+  <!-- arrow rest -> service -->
+  <line x1="365" y1="444" x2="365" y2="469" stroke="#2b6cb0" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Aggregate / query service -->
+  <rect x="70" y="469" width="590" height="212" rx="8" fill="#ffffff" stroke="#4a5568" stroke-width="1.5"/>
+  <text x="86" y="493" font-size="15" font-weight="bold" fill="#1a2733">集計 / ドリルダウン サービス（PHP）</text>
+  <text x="92" y="515" font-size="12.5" fill="#2d3748">1. Transient キャッシュ参照（war_ / war_src_ / war_gsc_ ＋ WAR_VERSION で自動失効）</text>
+  <text x="92" y="535" font-size="12.5" fill="#2d3748">2. 未ヒット → 用途別クライアントで取得:</text>
+  <text x="110" y="554" font-size="12" fill="#555">・一覧 = GA4 runReport(pagePath×PV)  ・流入元 = GA4 runReport(source×channel)</text>
+  <text x="110" y="572" font-size="12" fill="#555">・記事別検索ワード = GSC searchAnalytics.query(page×query)</text>
+  <text x="110" y="590" font-size="12" fill="#555">・カテゴリ別: 流入元=pagePath を inListFilter で一括／検索ワード=記事ごとに呼び合算(上位20)</text>
+  <text x="92" y="611" font-size="12.5" fill="#2d3748">3. WP DB から 記事マップ生成（投稿者/投稿日/タイトル/カテゴリ[]/URL/path）</text>
+  <text x="92" y="631" font-size="12.5" fill="#2d3748">4. WAR_Source で参照元を正規化(X/Google 検索/はてな…)＋<tspan font-weight="bold" fill="#8a5a00">AI 流入</tspan>チャネルに束ね 2 段化</text>
+  <text x="92" y="651" font-size="12.5" fill="#2d3748">5. type 別 5 種を集計 → Transient に TTL 保存（当日=短 / 過去閉区間=長）</text>
+  <text x="92" y="671" font-size="12.5" fill="#2d3748">   → JSON を画面へ。CSV は JS 側で絞り込み結果を UTF-8 BOM 付き生成</text>
+
+  <!-- Shared auth -->
+  <rect x="70" y="707" width="590" height="80" rx="8" fill="#f3ecfb" stroke="#6b46c1" stroke-width="1.8"/>
+  <text x="86" y="730" font-size="14" font-weight="bold" fill="#553c9a">共通認証 WAR_Google_Auth（JWT RS256 署名 → OAuth2 トークン）</text>
+  <text x="92" y="751" font-size="11.5" fill="#44337a">scope 別にトークンをキャッシュ（GA4=analytics.readonly / GSC=webmasters.readonly）。</text>
+  <text x="92" y="770" font-size="11.5" fill="#44337a">1 つのサービスアカウント鍵を両 API で共用。</text>
+
+  <!-- Key store -->
+  <rect x="70" y="800" width="285" height="70" rx="8" fill="#fff6e6" stroke="#b7791f" stroke-width="1.5"/>
+  <text x="86" y="821" font-size="14" font-weight="bold" fill="#8a5a00">鍵の保管</text>
+  <text x="86" y="840" font-size="11.5" fill="#5a4300">wp_options(autoload=no) に保存。</text>
+  <text x="86" y="858" font-size="11.5" fill="#5a4300">AUTH_KEY/SALT 由来キーで openssl 暗号化</text>
+
+  <!-- WP DB -->
+  <rect x="375" y="800" width="285" height="70" rx="8" fill="#eaf5ee" stroke="#2f855a" stroke-width="1.5"/>
+  <text x="391" y="823" font-size="14" font-weight="bold" fill="#1f5c3d">WordPress DB</text>
+  <text x="391" y="843" font-size="12" fill="#1f5c3d">記事メタの出どころ: 投稿者・投稿日・</text>
+  <text x="391" y="861" font-size="12" fill="#1f5c3d">カテゴリ・タイトル・URL(path)</text>
+
+  <!-- Google side boundary -->
+  <rect x="730" y="115" width="315" height="566" rx="10" fill="#e9eefc" stroke="#3b5bdb" stroke-width="2.5"/>
+  <text x="746" y="141" font-size="16" font-weight="bold" fill="#2b3fa0">Google Cloud（無料 API）</text>
+
+  <!-- GA4 -->
+  <rect x="750" y="160" width="280" height="232" rx="8" fill="#ffffff" stroke="#3b5bdb" stroke-width="1.5"/>
+  <text x="766" y="184" font-size="13.5" font-weight="bold" fill="#283593">Google Analytics Data API v1beta</text>
+  <text x="766" y="208" font-size="12" fill="#3b4a9c">:runReport</text>
+  <text x="766" y="230" font-size="11.5" fill="#555">① 一覧 PV</text>
+  <text x="776" y="248" font-size="10.5" fill="#3b4a9c">dim=pagePath / metric=screenPageViews</text>
+  <text x="766" y="272" font-size="11.5" fill="#555">② 流入元（記事別・カテゴリ別・遅延）</text>
+  <text x="776" y="290" font-size="11.5" fill="#3b4a9c">dimFilter: pagePath=記事(category は</text>
+  <text x="776" y="308" font-size="11.5" fill="#3b4a9c">   inListFilter で配下記事をまとめて)</text>
+  <text x="776" y="326" font-size="11.5" fill="#3b4a9c">dim=sessionSourceMedium</text>
+  <text x="776" y="344" font-size="11.5" fill="#3b4a9c">   ＋ sessionDefaultChannelGroup</text>
+  <text x="766" y="362" font-size="11" fill="#3b4a9c">metric=sessions, screenPageViews</text>
+  <text x="766" y="384" font-size="11" fill="#718096">scope=analytics.readonly</text>
+
+  <!-- GSC -->
+  <rect x="750" y="407" width="280" height="256" rx="8" fill="#ffffff" stroke="#3b5bdb" stroke-width="1.5"/>
+  <text x="766" y="431" font-size="14" font-weight="bold" fill="#283593">Search Console API v3</text>
+  <text x="766" y="453" font-size="12" fill="#3b4a9c">searchAnalytics.query</text>
+  <text x="766" y="475" font-size="11.5" fill="#555">③ 検索ワード（記事別・カテゴリ別・遅延）</text>
+  <text x="776" y="493" font-size="11.5" fill="#3b4a9c">page=記事フル URL で絞る</text>
+  <text x="776" y="511" font-size="11.5" fill="#3b4a9c">dim=query / dataState=final</text>
+  <text x="776" y="529" font-size="11" fill="#3b4a9c">→ query,clicks,impressions,ctr,position</text>
+  <text x="776" y="547" font-size="11" fill="#9b2c2c">OR 非対応: カテゴリは記事ごと呼び合算</text>
+  <text x="766" y="569" font-size="11" fill="#718096">scope=webmasters.readonly</text>
+  <text x="766" y="589" font-size="11" fill="#9b2c2c">反映 2〜3 日遅れ・少量は間引き</text>
+  <text x="766" y="607" font-size="11" fill="#9b2c2c">クリック0=表示のみ(未クリック)で正常</text>
+  <text x="766" y="625" font-size="11" fill="#9b2c2c">siteUrl 手動入力(sc-domain: 可)</text>
+  <text x="766" y="645" font-size="11" fill="#718096">/diag で疎通確認(最小プローブ)</text>
+
+  <!-- arrows service -> 各 API ボックスへ直接接続 -->
+  <line x1="660" y1="552" x2="748" y2="276" stroke="#3b5bdb" stroke-width="2.5" marker-end="url(#arrowblue)"/>
+  <line x1="660" y1="568" x2="748" y2="535" stroke="#3b5bdb" stroke-width="2.5" marker-end="url(#arrowblue)"/>
+
+  <!-- Note -->
+  <rect x="730" y="707" width="315" height="163" rx="8" fill="#fdeaea" stroke="#c53030" stroke-width="1.5"/>
+  <text x="746" y="731" font-size="13" font-weight="bold" fill="#9b2c2c">前提（サーバー要件・準備）</text>
+  <text x="746" y="757" font-size="12" fill="#742a2a">・PHP openssl 拡張 / 外向き HTTPS 許可</text>
+  <text x="746" y="779" font-size="12" fill="#742a2a">・検索ワードは GSC 登録＋Search Console</text>
+  <text x="746" y="797" font-size="12" fill="#742a2a">  API 有効化＋同じ SA を GSC ユーザー追加</text>
+  <text x="746" y="819" font-size="12" fill="#742a2a">・設定画面で機能 ON＋siteUrl 入力で有効化</text>
+  <text x="746" y="841" font-size="12" fill="#742a2a">・GA4 / GSC とも API 利用料は無料</text>
+
+  <!-- footer -->
+  <text x="530" y="910" text-anchor="middle" font-size="12.5" fill="#4a5568">外部に出るのは GA4 Data API / GSC Search Analytics API への HTTPS 呼び出しのみ。集計・正規化・キャッシュ・CSV はプラグイン内 PHP/JS で完結。</text>
+  <text x="530" y="932" text-anchor="middle" font-size="12.5" fill="#4a5568">記事別・カテゴリ別の流入元・検索ワードは「クリックで都度取得」する遅延方式。識別子・スラッグ・REST 名前空間 war/v1 は従来版と同一。</text>
+
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#2b6cb0"/>
+    </marker>
+    <marker id="arrowblue" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#3b5bdb"/>
+    </marker>
+  </defs>
+</svg>

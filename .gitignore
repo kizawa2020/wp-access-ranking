@@ -1,0 +1,38 @@
+# === OS / エディタのゴミ ===
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+
+# === ログ・一時ファイル ===
+*.log
+*.tmp
+*.bak
+*.orig
+
+# === 依存・ビルド成果物(本プロジェクトでは未使用だが念のため) ===
+node_modules/
+vendor/
+composer.lock
+package-lock.json
+
+# === 機密(誤コミット防止・リポジトリには絶対に含めない) ===
+# GA4 サービスアカウント鍵などの資格情報は設定画面で登録する運用。
+# 万一ローカルに置いた場合でもコミットされないようガード。
+*.pem
+*.key
+service-account*.json
+*credentials*.json
+.env
+.env.*
+
+# === ローカルのツール設定(リポジトリには含めない) ===
+.kiro/
+
+# 注: 配布用 zip (wordpress/wp-access-ranking.zip) は配布物としてリポジトリに含める方針のため、除外しない。
