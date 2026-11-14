@@ -67,7 +67,7 @@ GA4 の記事別アクセスランキングを、WordPress の管理画面で執
 SHA-256:
 
 ```
-5bb51717b2905e22ce90cd29f3382be5906fd9ae410205f25ad9291e00ae7124  wp-access-ranking.zip
+5b88e00dcd79463a7685c270773f6466a9ff89b651d822a55c42f7ae768b4f9f  wp-access-ranking.zip
 ```
 
 ## ドキュメント

@@ -170,4 +170,4 @@ WP Access Ranking（GA4 記事別アクセスランキング・GSC 検索ワー�
 
 ---
 
-> 各版の詳細な設計・ファイル別の実装範囲は `docs/design.md`「16. 改訂履歴」を、構成図は `docs/architecture.svg`／`docs/architecture.png` を参照。
+> 各機能の設計・ファイル別の実装範囲は `docs/design.md` を、構成図は `docs/architecture.svg`／`docs/architecture.png` を参照。
