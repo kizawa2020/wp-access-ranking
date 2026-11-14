@@ -232,7 +232,7 @@ GA4 Data API・Search Console API・OAuth2 トークン交換は**いずれも�
 
 ## ドキュメント
 
-- [設計仕様書](docs/design.md)（要件・アーキテクチャ・API 仕様・改訂履歴）
+- [設計仕様書](docs/design.md)（要件・アーキテクチャ・API 仕様・既知の制約）
 - [変更履歴](docs/CHANGELOG.md)
 - [構成図](docs/architecture.png)
 
