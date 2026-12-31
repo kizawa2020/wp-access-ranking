@@ -225,7 +225,6 @@ GA4 Data API・Search Console API・OAuth2 トークン交換は**いずれも�
 ├── docs/
 │   ├── design.md                   # 設計仕様書
 │   ├── CHANGELOG.md                # 変更履歴
-│   ├── RELEASE_NOTES_v2.0.0.md     # GitHub Releases 用のリリースノート
 │   ├── confluence.md               # 社内共有（Confluence）向けまとめ
 │   └── architecture.svg / .png     # 構成図
 ├── README.md
