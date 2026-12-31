@@ -70,6 +70,8 @@ class WAR_Admin {
 				'restSearch'  => esc_url_raw( rest_url( WAR_REST_NS . '/searchterms' ) ),
 				'restSourceCat' => esc_url_raw( rest_url( WAR_REST_NS . '/source-category' ) ),
 				'restSearchCat' => esc_url_raw( rest_url( WAR_REST_NS . '/searchterms-category' ) ),
+				'restTrend'     => esc_url_raw( rest_url( WAR_REST_NS . '/trend' ) ),
+				'restTrendCat'  => esc_url_raw( rest_url( WAR_REST_NS . '/trend-category' ) ),
 				'gscEnabled'  => WAR_Settings::gsc_ready(),
 				'nonce'       => wp_create_nonce( 'wp_rest' ),
 				'isAdmin'     => current_user_can( 'manage_options' ),

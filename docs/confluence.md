@@ -1,4 +1,4 @@
-# WP Access Ranking（GA4 アクセスランキング）v2.0.0
+# WP Access Ranking（GA4 アクセスランキング）v2.1.0
 
 WordPress 記事のアクセスランキングを、GA4（Google Analytics 4）の PV データと WordPress の記事データ（投稿者・公開日・カテゴリ）を突き合わせて、**執筆者向けに管理画面で見せる** WordPress プラグイン。記事名・カテゴリ名のクリックで、流入元（GA4）と検索ワード（Google Search Console）も表示する。
 
@@ -85,6 +85,8 @@ WordPress 記事のアクセスランキングを、GA4（Google Analytics 4）�
 | `/war/v1/searchterms?url=&start=&end=` | GET | `edit_posts` | 記事 1 本の検索ワード（GSC。機能 OFF/未設定は 409） |
 | `/war/v1/source-category?cat=&start=&end=` | GET | `edit_posts` | カテゴリ配下をまとめた流入元（GA4） |
 | `/war/v1/searchterms-category?cat=&start=&end=` | GET | `edit_posts` | カテゴリ配下をまとめた検索ワード（GSC） |
+| `/war/v1/trend?path=&start=&end=` | GET | `edit_posts` | 記事 1 本の日別 PV 推移（GA4） |
+| `/war/v1/trend-category?cat=&start=&end=` | GET | `edit_posts` | カテゴリ配下の日別 PV 推移（GA4） |
 | `/war/v1/export.csv?kind=&start=&end=` | GET | `kind=mine` は `edit_posts`、それ以外は `manage_options` | サーバー側の CSV 配信（画面のボタンはクライアント生成） |
 | `/war/v1/dashboard?scope=` | GET | ログイン全員 | ダッシュボードウィジェット用（`scope`: mine / overall） |
 | `/war/v1/diag` | GET | `manage_options` | 疎通テスト（GA4。検索ワード連携が有効なら GSC も） |
@@ -186,6 +188,10 @@ GA4 Data API に `pagePath` フィルタ付き `runReport` を 1 回投げ、そ
 - **流入元（GA4）**: `pagePath` の `inListFilter` で配下記事をまとめて 1 クエリ。
 - **検索ワード（GSC）**: GSC は複数ページの OR 一括取得に非対応のため、**記事ごとに問い合わせて検索ワード単位で合算**。時間・クォータ保護のため対象記事は**上位 20 件**に制限（超過時はモーダルに注記）。
 - 対象記事数が多い場合は合算対象を上限で打ち切り、その旨を注記表示。
+
+### PV 推移（折れ線グラフ）
+
+モーダルの「PV 推移」タブを開いた時に遅延取得（GA4 の `date` ディメンション・`screenPageViews`）。日別で取得し、日 / 週（月曜始まり）/ 月の集計はブラウザ側で行う。PV 0 の日はサーバーで 0 として補完。カテゴリは配下記事（上限 200 件）の合計。外部ライブラリなしの SVG 描画。
 
 > 詳細な API 仕様・ファイル別の実装範囲・設計判断は `docs/design.md`「15. ドリルダウン」、スケール・長期間対策は「13.2」、未実装・制約は「14」を参照。変更履歴は `docs/CHANGELOG.md`。
 

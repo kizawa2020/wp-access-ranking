@@ -5,7 +5,10 @@
  * ルート:
  *   GET /ranking      ?type=&start=&end=&limit=   権限: edit_posts(寄稿者以上・全タブ)
  *   GET /dashboard    ?scope=mine|overall          権限: ログイン全員(個人設定で集計)
- *   GET /export.csv   ?kind=overall|author_pv|author_posts  権限: manage_options(前月固定)
+ *   GET /export.csv   ?kind=overall|author_pv|author_posts|category_pv|mine  権限: kind=mine は edit_posts、それ以外は manage_options
+ *   GET /source, /searchterms, /source-category, /searchterms-category  権限: edit_posts(流入元・検索ワードのドリルダウン)
+ *   GET /trend        ?path=&start=&end=           権限: edit_posts(記事別の日別 PV 推移)
+ *   GET /trend-category ?cat=&start=&end=          権限: edit_posts(カテゴリ配下をまとめた日別 PV 推移)
  *   GET /diag                                       権限: manage_options(GA4 疎通テスト・GSC 有効時は GSC も)
  *
  * 集計オーケストレーション(キャッシュ→GA4→集計)も本クラスが担う。
@@ -17,6 +20,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class WAR_Rest {
+
+	/** PV 推移グラフで指定できる最大日数(「範囲上限日数」を 0=無制限にした場合の暴走防止)。 */
+	const TREND_MAX_DAYS = 7300;
 
 	/** @var WAR_Rest|null */
 	private static $instance = null;
@@ -97,6 +103,26 @@ class WAR_Rest {
 			array(
 				'methods'             => 'GET',
 				'callback'            => array( $this, 'handle_searchterms_category' ),
+				'permission_callback' => array( $this, 'perm_source' ),
+				'args'                => $this->category_args(),
+			)
+		);
+		register_rest_route(
+			WAR_REST_NS,
+			'/trend',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( $this, 'handle_trend' ),
+				'permission_callback' => array( $this, 'perm_source' ),
+				'args'                => $this->source_args(),
+			)
+		);
+		register_rest_route(
+			WAR_REST_NS,
+			'/trend-category',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( $this, 'handle_trend_category' ),
 				'permission_callback' => array( $this, 'perm_source' ),
 				'args'                => $this->category_args(),
 			)
@@ -486,6 +512,172 @@ class WAR_Rest {
 			'capped'         => (bool) $targets['capped'],
 			'gsc_page_limit' => WAR_GSC::CATEGORY_PAGE_LIMIT,
 			'cached'         => false,
+		);
+		WAR_Cache::set( $key, $res, $end );
+		return rest_ensure_response( $res );
+	}
+
+	// ---------- /trend, /trend-category(記事別・カテゴリ別の日別 PV 推移) ----------
+
+	/**
+	 * PV 推移用の期間検証。共通の範囲検証に加え、日数の絶対上限(TREND_MAX_DAYS)を設ける。
+	 *
+	 * @param string $start
+	 * @param string $end
+	 * @return true|WP_Error
+	 */
+	private function validate_trend_range( $start, $end ) {
+		$err = $this->validate_range( $start, $end );
+		if ( is_wp_error( $err ) ) {
+			return $err;
+		}
+		$days = ( strtotime( $end ) - strtotime( $start ) ) / DAY_IN_SECONDS + 1;
+		if ( $days > self::TREND_MAX_DAYS ) {
+			return new WP_Error( 'war_range', 'PV 推移は ' . self::TREND_MAX_DAYS . ' 日以内の期間で表示できます。', array( 'status' => 400 ) );
+		}
+		return true;
+	}
+
+	/**
+	 * 日別 PV のマップから、レスポンス用の系列(0 埋め済み)と合計 PV を作る。
+	 *
+	 * @param array<string,int> $map   [YYYY-MM-DD => pv]
+	 * @param string            $start YYYY-MM-DD。
+	 * @param string            $end   YYYY-MM-DD。
+	 * @return array{series:array<int,array{d:string,pv:int}>,total_pv:int}
+	 */
+	private function build_trend_series( array $map, $start, $end ) {
+		$series = WAR_Aggregate::fill_daily_series( $map, $start, $end );
+		$total  = 0;
+		foreach ( $series as $row ) {
+			$total += (int) $row['pv'];
+		}
+		return array(
+			'series'   => $series,
+			'total_pv' => $total,
+		);
+	}
+
+	/**
+	 * 1 記事(pagePath)の日別 PV 推移を返す。GA4 を 1 回だけ呼ぶ。結果は path+期間でキャッシュ。
+	 *
+	 * @param WP_REST_Request $req
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function handle_trend( WP_REST_Request $req ) {
+		$path  = (string) $req->get_param( 'path' );
+		$start = (string) $req->get_param( 'start' );
+		$end   = (string) $req->get_param( 'end' );
+
+		$range_err = $this->validate_trend_range( $start, $end );
+		if ( is_wp_error( $range_err ) ) {
+			return $range_err;
+		}
+
+		$property_id = WAR_Settings::property_id();
+		if ( '' === $property_id || ! WAR_Settings::has_sa_key() ) {
+			return new WP_Error( 'war_not_configured', 'GA4 の設定が未完了です(プロパティ ID / サービスアカウント鍵)。', array( 'status' => 409 ) );
+		}
+
+		$key    = WAR_Cache::trend_key( $path, $start, $end, $property_id );
+		$cached = WAR_Cache::get( $key );
+		if ( null !== $cached ) {
+			$cached['cached'] = true;
+			return rest_ensure_response( $cached );
+		}
+
+		if ( ! WAR_Cache::can_call_ga4() ) {
+			return new WP_Error( 'war_quota', 'GA4 日次呼び出し上限に達しました。時間をおいて再試行してください。', array( 'status' => 429 ) );
+		}
+
+		try {
+			$client = WAR_Settings::make_ga4_client();
+			$map    = $client->run_report_trend_by_path( $property_id, $path, $start, $end );
+			WAR_Cache::record_ga4_call();
+		} catch ( Throwable $e ) {
+			return new WP_Error( 'war_ga4', $e->getMessage(), array( 'status' => 502 ) );
+		}
+
+		$built = $this->build_trend_series( $map, $start, $end );
+		$res   = array(
+			'path'     => $path,
+			'start'    => $start,
+			'end'      => $end,
+			'series'   => $built['series'],
+			'total_pv' => $built['total_pv'],
+			'cached'   => false,
+		);
+		WAR_Cache::set( $key, $res, $end );
+		return rest_ensure_response( $res );
+	}
+
+	/**
+	 * あるカテゴリ(＋子孫)配下の記事群をまとめた日別 PV 推移を返す。GA4 を 1 回だけ呼ぶ(inListFilter)。
+	 *
+	 * @param WP_REST_Request $req
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function handle_trend_category( WP_REST_Request $req ) {
+		$cat   = (string) $req->get_param( 'cat' );
+		$start = (string) $req->get_param( 'start' );
+		$end   = (string) $req->get_param( 'end' );
+
+		$range_err = $this->validate_trend_range( $start, $end );
+		if ( is_wp_error( $range_err ) ) {
+			return $range_err;
+		}
+
+		$property_id = WAR_Settings::property_id();
+		if ( '' === $property_id || ! WAR_Settings::has_sa_key() ) {
+			return new WP_Error( 'war_not_configured', 'GA4 の設定が未完了です(プロパティ ID / サービスアカウント鍵)。', array( 'status' => 409 ) );
+		}
+
+		$key    = WAR_Cache::trend_cat_key( $cat, $start, $end, $property_id );
+		$cached = WAR_Cache::get( $key );
+		if ( null !== $cached ) {
+			$cached['cached'] = true;
+			return rest_ensure_response( $cached );
+		}
+
+		// カテゴリ→配下記事パスを解決(親選択で子孫記事も含む・cap で打ち切り)。
+		$targets = WAR_Aggregate::category_targets( WAR_Aggregate::build_post_map(), $cat );
+		if ( empty( $targets['paths'] ) ) {
+			$res = array(
+				'category'   => $cat,
+				'start'      => $start,
+				'end'        => $end,
+				'series'     => array(),
+				'total_pv'   => 0,
+				'post_count' => (int) $targets['count'],
+				'capped'     => (bool) $targets['capped'],
+				'cached'     => false,
+			);
+			WAR_Cache::set( $key, $res, $end );
+			return rest_ensure_response( $res );
+		}
+
+		if ( ! WAR_Cache::can_call_ga4() ) {
+			return new WP_Error( 'war_quota', 'GA4 日次呼び出し上限に達しました。時間をおいて再試行してください。', array( 'status' => 429 ) );
+		}
+
+		try {
+			$client = WAR_Settings::make_ga4_client();
+			$map    = $client->run_report_trend_by_paths( $property_id, $targets['paths'], $start, $end );
+			WAR_Cache::record_ga4_call();
+		} catch ( Throwable $e ) {
+			return new WP_Error( 'war_ga4', $e->getMessage(), array( 'status' => 502 ) );
+		}
+
+		$built = $this->build_trend_series( $map, $start, $end );
+		$res   = array(
+			'category'   => $cat,
+			'start'      => $start,
+			'end'        => $end,
+			'series'     => $built['series'],
+			'total_pv'   => $built['total_pv'],
+			'post_count' => (int) $targets['count'],
+			'capped'     => (bool) $targets['capped'],
+			'cached'     => false,
 		);
 		WAR_Cache::set( $key, $res, $end );
 		return rest_ensure_response( $res );

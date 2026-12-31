@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WP Access Ranking
  * Description: GA4 のアクセスデータと WordPress の記事データ(著者・投稿日・カテゴリ)を突き合わせ、記事別アクセスランキングを執筆者向けに表示する。流入元(GA4)・検索ワード(Search Console)のドリルダウン付き。プラグイン単体で完結。
- * Version:     2.0.0
+ * Version:     2.1.0
  * Author:      Tomotaka Kizawa
  * License:     GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WAR_VERSION', '2.0.0' );
+define( 'WAR_VERSION', '2.1.0' );
 define( 'WAR_PLUGIN_FILE', __FILE__ );
 define( 'WAR_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WAR_PLUGIN_URL', plugin_dir_url( __FILE__ ) );

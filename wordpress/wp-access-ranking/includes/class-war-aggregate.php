@@ -304,6 +304,38 @@ class WAR_Aggregate {
 	}
 
 	/**
+	 * 日別 PV のマップを、期間内の全日付を含む連続した系列へ 0 埋めする(PV 推移グラフ用)。
+	 *
+	 * GA4 は PV が 0 の日の行を返さないため、そのままでは折れ線が途切れる。
+	 * 開始日〜終了日の全日付を昇順で並べ、データの無い日は 0 とする。
+	 *
+	 * @param array<string,int> $map   [YYYY-MM-DD => pv]
+	 * @param string            $start YYYY-MM-DD。
+	 * @param string            $end   YYYY-MM-DD。
+	 * @return array<int,array{d:string,pv:int}>
+	 */
+	public static function fill_daily_series( array $map, $start, $end ) {
+		$out  = array();
+		$utc  = new DateTimeZone( 'UTC' );
+		$cur  = DateTimeImmutable::createFromFormat( '!Y-m-d', (string) $start, $utc );
+		$last = DateTimeImmutable::createFromFormat( '!Y-m-d', (string) $end, $utc );
+		if ( ! $cur || ! $last ) {
+			return $out;
+		}
+		$guard = 0; // 想定外の巨大な期間でも暴走しないよう日数に上限を置く。
+		while ( $cur <= $last && $guard < 20000 ) {
+			$d     = $cur->format( 'Y-m-d' );
+			$out[] = array(
+				'd'  => $d,
+				'pv' => isset( $map[ $d ] ) ? (int) $map[ $d ] : 0,
+			);
+			$cur = $cur->modify( '+1 day' );
+			$guard++;
+		}
+		return $out;
+	}
+
+	/**
 	 * term のルートからのパス名(例 "IT/技術/WordPress")を返す。ツリー順ソート用。
 	 *
 	 * @param int   $term_id

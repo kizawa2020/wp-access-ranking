@@ -16,6 +16,7 @@ class WAR_Cache {
 	const RESULT_PREFIX = 'war_rank_';     // ランキング結果 Transient の接頭辞
 	const SOURCE_PREFIX = 'war_src_';      // 記事別流入元(ドリルダウン)Transient の接頭辞
 	const GSC_PREFIX    = 'war_gsc_';      // 記事別検索ワード(GSC)Transient の接頭辞
+	const TREND_PREFIX  = 'war_trend_';    // 記事別・カテゴリ別 PV 推移(日別)Transient の接頭辞
 	const DAILY_PREFIX  = 'war_ga4_calls_'; // 日次カウンタ Transient の接頭辞
 
 	/**
@@ -96,6 +97,37 @@ class WAR_Cache {
 		$ver = defined( 'WAR_VERSION' ) ? WAR_VERSION : '0';
 		$raw = implode( '|', array( $ver, 'cat', (string) $category, $start, $end, (string) $site_url ) );
 		return self::GSC_PREFIX . md5( $raw );
+	}
+
+	/**
+	 * 記事別 PV 推移(日別)のキャッシュキー(パス・範囲・プロパティで一意)。
+	 * 構造変更で自動失効させるためプラグインバージョンも含める。
+	 *
+	 * @param string $path  記事の pagePath。
+	 * @param string $start YYYY-MM-DD
+	 * @param string $end   YYYY-MM-DD
+	 * @param string $property_id
+	 * @return string
+	 */
+	public static function trend_key( $path, $start, $end, $property_id ) {
+		$ver = defined( 'WAR_VERSION' ) ? WAR_VERSION : '0';
+		$raw = implode( '|', array( $ver, (string) $path, $start, $end, $property_id ) );
+		return self::TREND_PREFIX . md5( $raw );
+	}
+
+	/**
+	 * カテゴリ別 PV 推移(日別)のキャッシュキー(カテゴリ名・範囲・プロパティで一意)。
+	 *
+	 * @param string $category カテゴリ名。
+	 * @param string $start    YYYY-MM-DD
+	 * @param string $end      YYYY-MM-DD
+	 * @param string $property_id
+	 * @return string
+	 */
+	public static function trend_cat_key( $category, $start, $end, $property_id ) {
+		$ver = defined( 'WAR_VERSION' ) ? WAR_VERSION : '0';
+		$raw = implode( '|', array( $ver, 'cat', (string) $category, $start, $end, $property_id ) );
+		return self::TREND_PREFIX . md5( $raw );
 	}
 
 	/**
