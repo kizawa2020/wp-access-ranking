@@ -298,7 +298,6 @@ WordPress の記事データ(著者・投稿日・カテゴリ)を突き合わ�
 ├── docs/
 │   ├── design.md                      # 本書
 │   ├── CHANGELOG.md                   # 変更履歴
-│   ├── RELEASE_NOTES_v2.0.0.md        # GitHub Releases 用のリリースノート
 │   ├── confluence.md                  # 社内共有向けまとめ
 │   └── architecture.svg / .png        # 構成図
 ├── README.md
