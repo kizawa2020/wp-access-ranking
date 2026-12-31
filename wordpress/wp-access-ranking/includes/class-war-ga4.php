@@ -221,6 +221,135 @@ class WAR_GA4 {
 	}
 
 	/**
+	 * runReport: 1 記事(pagePath)の日別 PV を取得する(PV 推移グラフ用)。
+	 *
+	 * dimensionFilter で pagePath を EXACT 一致に絞り、`date` ディメンションで日別に集計する。
+	 * GA4 は PV が 0 の日の行を返さないため、0 埋めは呼び出し側(WAR_Aggregate::fill_daily_series)で行う。
+	 *
+	 * @param string $property_id GA4 プロパティ ID(数字)。
+	 * @param string $path        記事の pagePath(先頭スラッシュ付き)。
+	 * @param string $start       YYYY-MM-DD。
+	 * @param string $end         YYYY-MM-DD。
+	 * @return array<string,int>  [YYYY-MM-DD => pv](PV が 0 の日は含まれない)
+	 * @throws RuntimeException   認証・API エラー時。
+	 */
+	public function run_report_trend_by_path( $property_id, $path, $start, $end ) {
+		$path = (string) $path;
+		if ( '' === $path ) {
+			throw new RuntimeException( '記事パスが空です。' );
+		}
+		return $this->run_trend_report(
+			$property_id,
+			array(
+				'fieldName'    => 'pagePath',
+				'stringFilter' => array(
+					'matchType' => 'EXACT',
+					'value'     => $path,
+				),
+			),
+			$start,
+			$end
+		);
+	}
+
+	/**
+	 * runReport: 複数 pagePath(= あるカテゴリ配下の記事群)の日別 PV 合計を取得する。
+	 *
+	 * inListFilter で配下記事のパスをまとめて指定する。`date` だけで集計するため、
+	 * GA4 側で記事をまたいだ日別の合計が 1 回の呼び出しで返る。
+	 * パスが空なら空配列を返す(API を叩かない)。
+	 *
+	 * @param string   $property_id GA4 プロパティ ID(数字)。
+	 * @param string[] $paths       記事 pagePath の配列(先頭スラッシュ付き)。
+	 * @param string   $start       YYYY-MM-DD。
+	 * @param string   $end         YYYY-MM-DD。
+	 * @return array<string,int>    [YYYY-MM-DD => pv](PV が 0 の日は含まれない)
+	 * @throws RuntimeException     認証・API エラー時。
+	 */
+	public function run_report_trend_by_paths( $property_id, array $paths, $start, $end ) {
+		$paths = array_values( array_unique( array_filter( array_map( 'strval', $paths ), static function ( $p ) {
+			return '' !== $p;
+		} ) ) );
+		if ( empty( $paths ) ) {
+			return array();
+		}
+		return $this->run_trend_report(
+			$property_id,
+			array(
+				'fieldName'    => 'pagePath',
+				'inListFilter' => array(
+					'values' => $paths,
+				),
+			),
+			$start,
+			$end
+		);
+	}
+
+	/**
+	 * 日別 PV の runReport(推移グラフ用の共通処理)。
+	 *
+	 * 返る行数は期間の日数ぶん。通常は 1 回で足りるが、念のため offset/limit で分割取得する。
+	 *
+	 * @param string $property_id GA4 プロパティ ID(数字)。
+	 * @param array  $filter      dimensionFilter.filter に渡す条件(fieldName + stringFilter/inListFilter)。
+	 * @param string $start       YYYY-MM-DD。
+	 * @param string $end         YYYY-MM-DD。
+	 * @return array<string,int>  [YYYY-MM-DD => pv]
+	 * @throws RuntimeException   認証・API エラー時。
+	 */
+	private function run_trend_report( $property_id, array $filter, $start, $end ) {
+		$property_id = preg_replace( '/[^0-9]/', '', (string) $property_id );
+		if ( '' === $property_id ) {
+			throw new RuntimeException( 'GA4 プロパティ ID(数字)が未設定です。' );
+		}
+
+		$token     = $this->auth->get_access_token( self::SCOPE );
+		$page_size = 10000;
+		$max_rows  = 50000; // 安全上限(期間の日数が上限なので通常は 1 ページで終わる)。
+		$offset    = 0;
+		$out       = array();
+
+		while ( $offset < $max_rows ) {
+			$body = array(
+				'dateRanges'      => array( array( 'startDate' => $start, 'endDate' => $end ) ),
+				'dimensions'      => array( array( 'name' => 'date' ) ),
+				'metrics'         => array( array( 'name' => 'screenPageViews' ) ),
+				'dimensionFilter' => array( 'filter' => $filter ),
+				'orderBys'        => array(
+					array(
+						'dimension' => array( 'dimensionName' => 'date' ),
+						'desc'      => false,
+					),
+				),
+				'limit'           => $page_size,
+				'offset'          => $offset,
+			);
+
+			$json = $this->post_run_report( $property_id, $body, $token );
+			$rows = ( isset( $json['rows'] ) && is_array( $json['rows'] ) ) ? $json['rows'] : array();
+
+			foreach ( $rows as $row ) {
+				$d = isset( $row['dimensionValues'][0]['value'] ) ? (string) $row['dimensionValues'][0]['value'] : '';
+				// GA4 の date ディメンションは YYYYMMDD。
+				if ( ! preg_match( '/^(\d{4})(\d{2})(\d{2})$/', $d, $m ) ) {
+					continue;
+				}
+				$pv  = isset( $row['metricValues'][0]['value'] ) ? (int) $row['metricValues'][0]['value'] : 0;
+				$key = $m[1] . '-' . $m[2] . '-' . $m[3];
+				$out[ $key ] = ( isset( $out[ $key ] ) ? $out[ $key ] : 0 ) + $pv;
+			}
+
+			$offset += $page_size;
+			if ( count( $rows ) < $page_size ) {
+				break;
+			}
+		}
+
+		return $out;
+	}
+
+	/**
 	 * runReport を POST し、デコード済みレスポンスを返す(共通処理)。
 	 *
 	 * @param string $property_id

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1060" height="960" viewBox="0 0 1060 960" font-family="'Hiragino Sans','Noto Sans JP','BIZ UDPGothic',sans-serif">
   <rect x="0" y="0" width="1060" height="960" fill="#f4f6f9"/>
-  <text x="530" y="40" text-anchor="middle" font-size="24" font-weight="bold" fill="#1a2733">WP Access Ranking 構成図（WordPress 完結・v2.0.0）</text>
+  <text x="530" y="40" text-anchor="middle" font-size="24" font-weight="bold" fill="#1a2733">WP Access Ranking 構成図（WordPress 完結・v2.1.0）</text>
 
   <!-- WordPress boundary -->
   <rect x="40" y="70" width="650" height="812" rx="10" fill="#eef4fb" stroke="#2b6cb0" stroke-width="2.5"/>
@@ -13,8 +13,8 @@
   <text x="92" y="186" font-size="13" fill="#2d3748">・タブ: 全体 / 投稿者別PV / 投稿者別記事数 / カテゴリ別PV / 自分の記事</text>
   <text x="92" y="208" font-size="13" fill="#2d3748">・検索 / カテゴリ階層フィルタ / ページ送り / サマリーカード / CSV(絞り込み結果)</text>
   <text x="92" y="230" font-size="13" fill="#2d3748">・列ヘッダで<tspan font-weight="bold" fill="#1a4d7a">表示ソート</tspan>(順位/公開日/投稿者/PV/記事数・既定列に▲▼)。CSV も表示順に連動</text>
-  <text x="92" y="252" font-size="13" fill="#2d3748">・記事名クリック → <tspan font-weight="bold" fill="#8a5a00">流入元・検索ワードのモーダル</tspan>（遅延取得・クライアントキャッシュ）</text>
-  <text x="92" y="274" font-size="13" fill="#2d3748">・カテゴリ名クリック → <tspan font-weight="bold" fill="#8a5a00">カテゴリ配下をまとめた</tspan>流入元・検索ワードのモーダル</text>
+  <text x="92" y="252" font-size="13" fill="#2d3748">・記事名クリック → <tspan font-weight="bold" fill="#8a5a00">流入元・検索ワード・PV 推移のモーダル</tspan>（遅延取得）</text>
+  <text x="92" y="274" font-size="13" fill="#2d3748">・カテゴリ名クリック → <tspan font-weight="bold" fill="#8a5a00">カテゴリ配下をまとめた</tspan>流入元・検索ワード・PV 推移</text>
 
   <!-- arrow admin -> rest -->
   <line x1="365" y1="287" x2="365" y2="312" stroke="#2b6cb0" stroke-width="2" marker-end="url(#arrow)"/>
@@ -24,8 +24,8 @@
   <rect x="70" y="312" width="590" height="132" rx="8" fill="#ffffff" stroke="#4a5568" stroke-width="1.5"/>
   <text x="86" y="336" font-size="15" font-weight="bold" fill="#1a2733">REST ハンドラ /war/v1/*  （nonce 検証 + ロール別権限）</text>
   <text x="92" y="356" font-size="12.5" fill="#2d3748">/ranking（全タブ=edit_posts・寄稿者以上）</text>
-  <text x="92" y="374" font-size="12.5" fill="#2d3748">/source?path= ・ /searchterms?url=（記事別）</text>
-  <text x="92" y="392" font-size="12.5" fill="#2d3748">/source-category?cat= ・ /searchterms-category?cat=（カテゴリ別）</text>
+  <text x="92" y="374" font-size="12.5" fill="#2d3748">/source?path= ・ /searchterms?url= ・ /trend?path=（記事別）</text>
+  <text x="92" y="392" font-size="12.5" fill="#2d3748">/source-category ・ /searchterms-category ・ /trend-category（カテゴリ別）</text>
   <text x="92" y="410" font-size="12.5" fill="#2d3748">/export.csv（クライアント生成に移行）  ・ /diag（GA4＋GSC 疎通テスト）</text>
   <text x="92" y="428" font-size="11.5" fill="#718096">※ ドリルダウンは edit_posts。GSC OFF/未設定なら /searchterms* は 409・日次上限ガード</text>
 
@@ -73,10 +73,10 @@
   <text x="766" y="208" font-size="12" fill="#3b4a9c">:runReport</text>
   <text x="766" y="230" font-size="11.5" fill="#555">① 一覧 PV</text>
   <text x="776" y="248" font-size="10.5" fill="#3b4a9c">dim=pagePath / metric=screenPageViews</text>
-  <text x="766" y="272" font-size="11.5" fill="#555">② 流入元（記事別・カテゴリ別・遅延）</text>
+  <text x="766" y="272" font-size="11.5" fill="#555">② 流入元・PV 推移（記事別・カテゴリ別・遅延）</text>
   <text x="776" y="290" font-size="11.5" fill="#3b4a9c">dimFilter: pagePath=記事(category は</text>
   <text x="776" y="308" font-size="11.5" fill="#3b4a9c">   inListFilter で配下記事をまとめて)</text>
-  <text x="776" y="326" font-size="11.5" fill="#3b4a9c">dim=sessionSourceMedium</text>
+  <text x="776" y="326" font-size="11.5" fill="#3b4a9c">dim=sessionSourceMedium（推移は date）</text>
   <text x="776" y="344" font-size="11.5" fill="#3b4a9c">   ＋ sessionDefaultChannelGroup</text>
   <text x="766" y="362" font-size="11" fill="#3b4a9c">metric=sessions, screenPageViews</text>
   <text x="766" y="384" font-size="11" fill="#718096">scope=analytics.readonly</text>

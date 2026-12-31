@@ -453,6 +453,141 @@
 	color: #50575e;
 }
 
+/* ---- ポップアップのタブ(流入元・検索ワード / PV 推移) ---- */
+.war-modal-tabs {
+	display: flex;
+	gap: 4px;
+	margin: 0 0 12px;
+	border-bottom: 1px solid #dcdcde;
+}
+.war-modal-tab {
+	appearance: none;
+	background: none;
+	border: 0;
+	border-bottom: 2px solid transparent;
+	margin: 0 0 -1px;
+	padding: 6px 12px;
+	font-size: 13px;
+	color: #50575e;
+	cursor: pointer;
+}
+.war-modal-tab:hover {
+	color: #135e96;
+}
+.war-modal-tab-active {
+	color: #135e96;
+	font-weight: 600;
+	border-bottom-color: #2271b1;
+}
+
+/* ---- PV 推移(折れ線グラフ) ---- */
+.war-trend-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 16px;
+	margin-bottom: 8px;
+}
+.war-trend-summary {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 16px;
+	font-size: 12px;
+	color: #50575e;
+}
+.war-trend-summary strong {
+	color: #1d2327;
+	font-variant-numeric: tabular-nums;
+}
+.war-trend-grans {
+	display: inline-flex;
+}
+.war-trend-gran {
+	appearance: none;
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	margin: 0 0 0 -1px;
+	padding: 3px 12px;
+	font-size: 12px;
+	color: #50575e;
+	cursor: pointer;
+}
+.war-trend-gran:first-child {
+	margin-left: 0;
+	border-radius: 3px 0 0 3px;
+}
+.war-trend-gran:last-child {
+	border-radius: 0 3px 3px 0;
+}
+.war-trend-gran-active {
+	background: #2271b1;
+	border-color: #2271b1;
+	color: #fff;
+	position: relative;
+}
+.war-trend-wrap {
+	position: relative;
+}
+.war-trend-svg {
+	display: block;
+	width: 100%;
+	height: auto;
+	touch-action: none;
+}
+.war-trend-grid {
+	stroke: #e2e4e7;
+	stroke-width: 1;
+}
+.war-trend-axis {
+	fill: #787c82;
+	font-size: 11px;
+	font-variant-numeric: tabular-nums;
+}
+.war-trend-area {
+	fill: rgba(34, 113, 177, 0.12);
+	stroke: none;
+}
+.war-trend-line {
+	fill: none;
+	stroke: #2271b1;
+	stroke-width: 2;
+	stroke-linejoin: round;
+	stroke-linecap: round;
+}
+.war-trend-pt {
+	fill: #fff;
+	stroke: #2271b1;
+	stroke-width: 1.5;
+}
+.war-trend-cross {
+	stroke: #a7aaad;
+	stroke-width: 1;
+	stroke-dasharray: 3 3;
+}
+.war-trend-dot {
+	fill: #2271b1;
+	stroke: #fff;
+	stroke-width: 2;
+}
+.war-trend-tip {
+	position: absolute;
+	top: 4px;
+	transform: translateX(-50%);
+	pointer-events: none;
+	background: rgba(29, 35, 39, 0.92);
+	color: #fff;
+	font-size: 12px;
+	line-height: 1.4;
+	padding: 5px 9px;
+	border-radius: 4px;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+.war-trend-tip small {
+	opacity: 0.8;
+}
+
 @media screen and (max-width: 782px) {
 	.war-modal-overlay {
 		padding: 4vh 10px 10px;

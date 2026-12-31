@@ -26,6 +26,11 @@
 	var modalCategory = ''; // カテゴリ別モーダルで表示中のカテゴリ名。
 	var modalTitle = ''; // モーダルに表示中の記事タイトル。
 	var modalUrl = ''; // モーダルに表示中の記事フル URL(検索ワード取得用)。
+	var modalPath = ''; // モーダルに表示中の記事 pagePath(PV 推移の取得用)。
+	var modalTab = 'detail'; // モーダルのタブ。'detail'=流入元・検索ワード / 'trend'=PV 推移。
+	var trendGran = 'auto'; // PV 推移の粒度。'auto' または 'day' / 'week' / 'month'。
+	var trendCache = {}; // PV 推移(日別)のクライアントキャッシュ(key = p|path|start|end または c|cat|start|end)。
+	var trendView = null; // 描画中の PV 推移グラフの座標とデータ(ホバー表示用)。
 
 	// カテゴリ選択プルダウンを使うタブか。
 	// overall/mine = 記事をカテゴリで絞る。category_pv = カテゴリ行を階層で絞る。
@@ -431,6 +436,9 @@
 		modalKey = key;
 		modalTitle = title || '';
 		modalUrl = url || '';
+		modalPath = path;
+		modalTab = 'detail';
+		trendGran = 'auto';
 		renderModal();
 		// 流入元(GA4)。
 		if (!(sourceCache[key] && !sourceCache[key].__loading && !sourceCache[key].__error)) {
@@ -454,6 +462,9 @@
 		modalKey = key;
 		modalTitle = 'カテゴリ: ' + cat;
 		modalUrl = '';
+		modalPath = '';
+		modalTab = 'detail';
+		trendGran = 'auto';
 		renderModal();
 		// 流入元(GA4・カテゴリ配下まとめ)。
 		if (!(sourceCatCache[key] && !sourceCatCache[key].__loading && !sourceCatCache[key].__error)) {
@@ -474,6 +485,9 @@
 		modalCategory = '';
 		modalTitle = '';
 		modalUrl = '';
+		modalPath = '';
+		modalTab = 'detail';
+		trendView = null;
 		var m = $('#war-source-modal');
 		if (m) { m.parentNode.removeChild(m); }
 		document.removeEventListener('keydown', onModalKeydown);
@@ -512,20 +526,61 @@
 		});
 		var closeBtn = overlay.querySelector('.war-modal-close');
 		if (closeBtn) { closeBtn.addEventListener('click', function (e) { e.preventDefault(); closeSourceModal(); }); }
+		// タブ・粒度ボタン(クリック)とグラフのホバー表示(ポインタ)。本文は差し替わるのでオーバーレイで委譲する。
+		overlay.addEventListener('click', onModalClick);
+		overlay.addEventListener('pointermove', onTrendPointer);
 		document.addEventListener('keydown', onModalKeydown);
 	}
 
-	// モーダル本文(流入元 + 検索ワードの 2 セクション)。
+	// モーダル内のタブ・粒度ボタンのクリック処理(委譲)。
+	function onModalClick(e) {
+		var el = (e.target && e.target.closest) ? e.target.closest('[data-war-tab],[data-war-gran]') : null;
+		if (!el) { return; }
+		e.preventDefault();
+		var tab = el.getAttribute('data-war-tab');
+		if (tab) {
+			modalTab = (tab === 'trend') ? 'trend' : 'detail';
+			if (modalTab === 'trend') { ensureTrend(); } // 開いたときに初めて取得する(遅延取得)。
+			refreshModalBody();
+			return;
+		}
+		var gran = el.getAttribute('data-war-gran');
+		if (gran === 'day' || gran === 'week' || gran === 'month') {
+			trendGran = gran; // 粒度の切替は取得済みの日別データを画面側で集計し直すだけ(再取得しない)。
+			refreshModalBody();
+		}
+	}
+
+	// モーダル上部のタブ(流入元・検索ワード / PV 推移)。PV 推移の REST が無い構成では出さない。
+	function renderModalTabs() {
+		var restTrend = (modalMode === 'category') ? cfg.restTrendCat : cfg.restTrend;
+		if (!restTrend) { return ''; }
+		function tabBtn(id, label) {
+			var on = (modalTab === id);
+			return '<button type="button" class="war-modal-tab' + (on ? ' war-modal-tab-active' : '') + '"' +
+				' role="tab" aria-selected="' + (on ? 'true' : 'false') + '" data-war-tab="' + id + '">' + escapeHtml(label) + '</button>';
+		}
+		return '<div class="war-modal-tabs" role="tablist">' +
+			tabBtn('detail', cfg.gscEnabled ? '流入元・検索ワード' : '流入元') +
+			tabBtn('trend', 'PV 推移') +
+			'</div>';
+	}
+
+	// モーダル本文。タブ + (流入元・検索ワードの 2 セクション | PV 推移)。
 	function renderModalBody() {
+		var tabs = renderModalTabs();
+		if (modalTab === 'trend' && tabs) {
+			return tabs + '<section class="war-modal-section">' + renderTrendBody() + '</section>';
+		}
 		if (modalMode === 'category') {
-			var h = '<section class="war-modal-section">' + renderSourcePanelBody(modalKey, sourceCatCache) + '</section>';
+			var h = tabs + '<section class="war-modal-section">' + renderSourcePanelBody(modalKey, sourceCatCache) + '</section>';
 			if (cfg.gscEnabled && cfg.restSearchCat) {
 				h += '<section class="war-modal-section war-modal-section-search">' +
 					renderSearchPanelBody(modalKey, searchCatCache) + '</section>';
 			}
 			return h;
 		}
-		var html = '<section class="war-modal-section">' + renderSourcePanelBody(modalKey, sourceCache) + '</section>';
+		var html = tabs + '<section class="war-modal-section">' + renderSourcePanelBody(modalKey, sourceCache) + '</section>';
 		if (cfg.gscEnabled && cfg.restSearch && modalUrl) {
 			html += '<section class="war-modal-section war-modal-section-search">' +
 				renderSearchPanelBody(searchKeyFor(modalUrl), searchCache) + '</section>';
@@ -745,6 +800,288 @@
 				limit.toLocaleString() + ' 件のみを合算しています（流入元より対象が狭くなります）。</p>';
 		}
 		return '';
+	}
+
+	// ---------- PV 推移(折れ線グラフ) ----------
+
+	// 日付・粒度の集計・目盛りの計算(純粋関数)ここから。DOM に依存しない。
+	function parseYmd(s) {
+		var p = String(s).split('-');
+		return Date.UTC(+p[0], +p[1] - 1, +p[2]);
+	}
+
+	function fmtYmd(ms) {
+		var d = new Date(ms);
+		return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2);
+	}
+
+	function addDaysYmd(s, n) {
+		return fmtYmd(parseYmd(s) + n * 86400000);
+	}
+
+	// 'YYYY-MM' の月の日数。
+	function daysInMonthOf(ym) {
+		var p = String(ym).split('-');
+		return new Date(Date.UTC(+p[0], +p[1], 0)).getUTCDate();
+	}
+
+	// 期間の日数から既定の粒度を決める(90 日前後まで=日、約 1 年まで=週、それ以上=月)。
+	function trendAutoGran(dayCount) {
+		if (dayCount <= 92) { return 'day'; }
+		if (dayCount <= 400) { return 'week'; }
+		return 'month';
+	}
+
+	// 日別の系列 [{d:'YYYY-MM-DD', pv}] を、日/週(月曜始まり)/月の単位に合算する。
+	// 戻り値: [{key, pv, days, full}]。days=その単位に含まれる期間内の日数、full=その単位の本来の日数。
+	function trendBucket(series, gran) {
+		var out = [];
+		var idx = {};
+		series.forEach(function (row) {
+			var key;
+			var full;
+			if (gran === 'week') {
+				var ms = parseYmd(row.d);
+				var dow = (new Date(ms).getUTCDay() + 6) % 7; // 月曜=0
+				key = fmtYmd(ms - dow * 86400000);
+				full = 7;
+			} else if (gran === 'month') {
+				key = String(row.d).slice(0, 7);
+				full = daysInMonthOf(key);
+			} else {
+				key = row.d;
+				full = 1;
+			}
+			if (!Object.prototype.hasOwnProperty.call(idx, key)) {
+				idx[key] = out.length;
+				out.push({ key: key, pv: 0, days: 0, full: full });
+			}
+			var b = out[idx[key]];
+			b.pv += (+row.pv || 0);
+			b.days += 1;
+		});
+		return out;
+	}
+
+	// 縦軸の目盛り幅(1, 2, 5 × 10^n のうち x 以上で最小のもの)。
+	function trendNiceStep(x) {
+		if (!(x > 1)) { return 1; }
+		var p = Math.pow(10, Math.floor(Math.log(x) / Math.LN10));
+		var m = x / p;
+		var n = (m <= 1) ? 1 : ((m <= 2) ? 2 : ((m <= 5) ? 5 : 10));
+		return n * p;
+	}
+
+	// ツールチップ・サマリー用の長いラベル。
+	function trendLabel(b, gran) {
+		if (gran === 'week') { return b.key + '〜' + addDaysYmd(b.key, 6).slice(5) + ' の週'; }
+		if (gran === 'month') { return b.key.slice(0, 4) + '年' + (+b.key.slice(5, 7)) + '月'; }
+		return b.key;
+	}
+
+	// 横軸の短いラベル。
+	function trendTick(b, gran) {
+		if (gran === 'month') { return b.key.slice(0, 4) + '/' + (+b.key.slice(5, 7)); }
+		return (+b.key.slice(5, 7)) + '/' + (+b.key.slice(8, 10));
+	}
+	// 日付・粒度の集計・目盛りの計算(純粋関数)ここまで。
+
+	// PV 推移のキャッシュキー(記事別='p|…' / カテゴリ別='c|…')。modalKey に期間が含まれる。
+	function trendKeyFor() {
+		return ((modalMode === 'category') ? 'c|' : 'p|') + modalKey;
+	}
+
+	// PV 推移タブを開いたときに取得する。取得中・取得済みなら何もしない(エラー時のみ再試行)。
+	function ensureTrend() {
+		var tkey = trendKeyFor();
+		var c = trendCache[tkey];
+		if (c && !c.__error) { return; }
+		fetchTrend(tkey);
+	}
+
+	// /trend または /trend-category を叩いて trendCache に格納し、開いていれば再描画。
+	function fetchTrend(tkey) {
+		var base;
+		var param;
+		if (modalMode === 'category') {
+			base = cfg.restTrendCat;
+			param = 'cat=' + encodeURIComponent(modalCategory);
+		} else {
+			base = cfg.restTrend;
+			param = 'path=' + encodeURIComponent(modalPath);
+		}
+		if (!base) { return; }
+		trendCache[tkey] = { __loading: true };
+		refreshModalBody();
+		var u = base + (base.indexOf('?') === -1 ? '?' : '&') + param +
+			'&start=' + encodeURIComponent(state.start) +
+			'&end=' + encodeURIComponent(state.end);
+		fetch(u, { headers: { 'X-WP-Nonce': cfg.nonce } })
+			.then(function (r) {
+				return r.json().then(function (j) { return { ok: r.ok, body: j }; });
+			})
+			.then(function (res) {
+				if (!res.ok) {
+					trendCache[tkey] = { __error: (res.body && res.body.message) ? res.body.message : '取得に失敗しました。' };
+				} else {
+					trendCache[tkey] = res.body;
+				}
+				refreshModalBody();
+			})
+			.catch(function (e) {
+				trendCache[tkey] = { __error: '取得に失敗しました: ' + e };
+				refreshModalBody();
+			});
+	}
+
+	// PV 推移タブの中身(サマリー・粒度ボタン・折れ線グラフ・注記)。
+	function renderTrendBody() {
+		var data = trendCache[trendKeyFor()];
+		if (!data || data.__loading) {
+			return '<p class="war-source-loading">PV 推移を読み込み中…</p>';
+		}
+		if (data.__error) {
+			return '<p class="war-source-error">' + escapeHtml(data.__error) + '</p>';
+		}
+		var series = data.series || [];
+		if (!series.length) {
+			return '<p class="war-source-empty">この期間の PV データはありません。</p>' + capNote(data);
+		}
+		var gran = (trendGran === 'auto') ? trendAutoGran(series.length) : trendGran;
+		var pts = trendBucket(series, gran);
+		var total = +data.total_pv || 0;
+		var peak = pts[0];
+		pts.forEach(function (p) { if (p.pv > peak.pv) { peak = p; } });
+		var avg = total / series.length;
+		var avgText = (avg >= 10 ? Math.round(avg) : Math.round(avg * 10) / 10).toLocaleString();
+		var names = { day: '日', week: '週', month: '月' };
+		var btns = ['day', 'week', 'month'].map(function (g) {
+			return '<button type="button" class="war-trend-gran' + (g === gran ? ' war-trend-gran-active' : '') +
+				'" data-war-gran="' + g + '">' + names[g] + '</button>';
+		}).join('');
+
+		var html = '<div class="war-trend-head">' +
+			'<div class="war-trend-summary">' +
+				'<span>合計 <strong>' + total.toLocaleString() + '</strong> PV</span>' +
+				'<span>1 日平均 <strong>' + escapeHtml(avgText) + '</strong> PV</span>' +
+				(peak.pv > 0 ? '<span>ピーク <strong>' + escapeHtml(trendLabel(peak, gran)) + '</strong>（' + peak.pv.toLocaleString() + ' PV）</span>' : '') +
+			'</div>' +
+			'<div class="war-trend-grans" role="group" aria-label="集計単位">' + btns + '</div>' +
+			'</div>';
+		html += renderTrendChart(pts, gran);
+		html += '<p class="war-source-foot">GA4・PV（screenPageViews）。日付は GA4 プロパティのタイムゾーン。' +
+			(gran === 'week' ? '週は月曜始まり。' : '') +
+			'直近（特に今日）は集計の途中で、少なめに出ることがあります。</p>';
+		html += capNote(data);
+		return html;
+	}
+
+	// 折れ線グラフ(SVG)。外部ライブラリは使わない。座標は trendView に保持してホバー表示で使う。
+	function renderTrendChart(pts, gran) {
+		var W = 560;
+		var H = 240;
+		var n = pts.length;
+		var maxPv = 0;
+		pts.forEach(function (p) { if (p.pv > maxPv) { maxPv = p.pv; } });
+		var step = (maxPv > 0) ? trendNiceStep(maxPv / 4) : 1;
+		var yMax = (maxPv > 0) ? step * Math.ceil(maxPv / step) : 4;
+		// 左余白は縦軸ラベル(桁区切り込み)の長さに合わせる。右余白は右端の横軸ラベルが切れない幅を取る。
+		var ml = Math.max(40, Math.round(yMax.toLocaleString().length * 7 + 14));
+		var mr = 26;
+		var mt = 14;
+		var mb = 30;
+		var plotW = W - ml - mr;
+		var plotH = H - mt - mb;
+		function px(i) { return (n > 1) ? ml + plotW * i / (n - 1) : ml + plotW / 2; }
+		function py(v) { return mt + plotH * (1 - v / yMax); }
+
+		var xs = [];
+		var ys = [];
+		var i;
+		for (i = 0; i < n; i++) {
+			xs.push(px(i));
+			ys.push(py(pts[i].pv));
+		}
+
+		var s = [];
+		s.push('<svg class="war-trend-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="PV 推移の折れ線グラフ">');
+		// 横の目盛り線と縦軸ラベル。
+		var v;
+		for (v = 0; v <= yMax + 1e-9; v += step) {
+			var gy = py(v).toFixed(1);
+			s.push('<line class="war-trend-grid" x1="' + ml + '" x2="' + (W - mr) + '" y1="' + gy + '" y2="' + gy + '"/>');
+			s.push('<text class="war-trend-axis" x="' + (ml - 6) + '" y="' + (+gy + 4) + '" text-anchor="end">' + escapeHtml(Math.round(v).toLocaleString()) + '</text>');
+		}
+		// 横軸ラベル(最大 6 個を等間隔に)。
+		var k = Math.min(n, 6);
+		var j;
+		for (j = 0; j < k; j++) {
+			var ti = (k > 1) ? Math.round(j * (n - 1) / (k - 1)) : 0;
+			// 右端のラベルは右揃えにして、長いラベルでも枠から切れないようにする。
+			var lastLabel = (k > 1 && j === k - 1);
+			s.push('<text class="war-trend-axis" x="' + (lastLabel ? xs[ti] + 10 : xs[ti]).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="' + (lastLabel ? 'end' : 'middle') + '">' + escapeHtml(trendTick(pts[ti], gran)) + '</text>');
+		}
+		// 折れ線と面。
+		if (n > 1) {
+			var d = '';
+			for (i = 0; i < n; i++) {
+				d += (i ? 'L' : 'M') + xs[i].toFixed(1) + ' ' + ys[i].toFixed(1) + ' ';
+			}
+			var base = py(0).toFixed(1);
+			s.push('<path class="war-trend-area" d="' + d + 'L' + xs[n - 1].toFixed(1) + ' ' + base + ' L' + xs[0].toFixed(1) + ' ' + base + ' Z"/>');
+			s.push('<path class="war-trend-line" d="' + d.replace(/\s+$/, '') + '"/>');
+		}
+		// 点(少ないときだけ)。
+		if (n <= 62) {
+			for (i = 0; i < n; i++) {
+				s.push('<circle class="war-trend-pt" cx="' + xs[i].toFixed(1) + '" cy="' + ys[i].toFixed(1) + '" r="' + (n === 1 ? 4 : 2.5) + '"/>');
+			}
+		}
+		// ホバー用の縦線と強調点(最初は非表示)。
+		s.push('<line class="war-trend-cross" x1="0" x2="0" y1="' + mt + '" y2="' + (mt + plotH) + '" style="display:none"/>');
+		s.push('<circle class="war-trend-dot" cx="0" cy="0" r="5" style="display:none"/>');
+		s.push('</svg>');
+
+		trendView = { gran: gran, pts: pts, xs: xs, ys: ys, W: W, ml: ml, plotW: plotW };
+		return '<div class="war-trend-wrap">' + s.join('') + '<div class="war-trend-tip" style="display:none"></div></div>';
+	}
+
+	// グラフ上のポインタ位置に最も近い点を強調し、ツールチップを出す(モーダルのオーバーレイで委譲)。
+	function onTrendPointer(e) {
+		var svg = (e.target && e.target.closest) ? e.target.closest('.war-trend-svg') : null;
+		var wrap = svg ? svg.parentNode : document.querySelector('#war-source-modal .war-trend-wrap');
+		if (!wrap) { return; }
+		var tip = wrap.querySelector('.war-trend-tip');
+		var cross = wrap.querySelector('.war-trend-cross');
+		var dot = wrap.querySelector('.war-trend-dot');
+		if (!tip || !cross || !dot) { return; }
+		var view = trendView;
+		if (!svg || !view || !view.pts.length) {
+			tip.style.display = 'none';
+			cross.style.display = 'none';
+			dot.style.display = 'none';
+			return;
+		}
+		var rect = svg.getBoundingClientRect();
+		if (!rect.width) { return; }
+		var sx = (e.clientX - rect.left) * (view.W / rect.width);
+		var n = view.pts.length;
+		var i = (n > 1) ? Math.round((sx - view.ml) / view.plotW * (n - 1)) : 0;
+		i = Math.max(0, Math.min(n - 1, i));
+		var p = view.pts[i];
+		var x = view.xs[i];
+		cross.setAttribute('x1', x);
+		cross.setAttribute('x2', x);
+		cross.style.display = '';
+		dot.setAttribute('cx', x);
+		dot.setAttribute('cy', view.ys[i]);
+		dot.style.display = '';
+		var partial = (view.gran !== 'day' && p.days < p.full)
+			? '<br><small>期間内 ' + p.days + ' 日分</small>' : '';
+		tip.innerHTML = '<span class="war-trend-tip-label">' + escapeHtml(trendLabel(p, view.gran)) + '</span><br>' +
+			'<strong>' + p.pv.toLocaleString() + '</strong> PV' + partial;
+		tip.style.left = Math.max(14, Math.min(86, x / view.W * 100)) + '%';
+		tip.style.display = 'block';
 	}
 
 	// 表示ソートを pager.items / pager.ranks に適用する(行と順位をペアで並べ替え)。

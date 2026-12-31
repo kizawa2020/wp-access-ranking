@@ -7,7 +7,7 @@
 > with drill-down popups for traffic sources (GA4) and search queries (Search Console). Self-contained:
 > no external infrastructure, no Composer dependencies. GPL-2.0-or-later.
 
-- 現在のバージョン: **2.0.0**（[変更履歴](docs/CHANGELOG.md)）
+- 現在のバージョン: **2.1.0**（[変更履歴](docs/CHANGELOG.md)）
 - 必要環境: WordPress 6.0 以上 / PHP 7.4 以上 / PHP `openssl` 拡張 / 外向き HTTPS 通信
 - ライセンス: GPL v2 or later（[LICENSE](LICENSE)）
 
@@ -52,6 +52,9 @@ GA4 / Search Console の API は PHP から直接呼び出し（依存ライブ�
   （AI クローラーではなく、AI の回答リンクから人間が訪問した流入）。
 - **検索ワード（Google Search Console・任意）**: クリック / 表示回数 / CTR / 掲載順位をクリック数の降順（上位 50 件）で表示する。
   設定でオン/オフを切り替える（既定はオフ）。セットアップは[後述](#検索ワードgsc連携の設定任意)。
+- **PV 推移（GA4・折れ線グラフ）**: モーダルの「PV 推移」タブを開いた時点で取得する（開かなければ GA4 を追加で呼ばない）。
+  表示は日 / 週（月曜始まり）/ 月で切り替えられ、期間の長さに応じて既定の粒度が決まる。グラフ上にマウスを載せると日付と PV を表示する。
+  カテゴリの場合は配下記事の合計の推移。取得は GA4 の 1 日あたり呼び出し上限の対象になる。
 
 ### その他
 

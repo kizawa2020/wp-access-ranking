@@ -2,7 +2,7 @@
 Contributors: tomotaka
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 2.0.0
+Stable tag: 2.1.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -29,6 +29,7 @@ GA4 のアクセスデータと WordPress の記事データ(著者・投稿日�
 - 検索・カテゴリ階層フィルタ・列ヘッダの表示ソート・1 ページ 50 件のページネーション。
 - 絞り込みに連動するサマリー(総PV数・発信記事数)。
 - 記事名・カテゴリ名クリックで、流入元(GA4・AI 流入チャネルを含む)と検索ワード(Search Console)をポップアップ表示。
+- 同じポップアップの「PV 推移」タブで、記事別・カテゴリ別の PV を折れ線グラフ表示(日 / 週 / 月の切替)。
 - CSV ダウンロード(表示中の内容をそのまま。「自分の記事」タブは寄稿者も可)、ダッシュボードウィジェット、GA4 / GSC の疎通テスト。
 
 == 変更履歴 ==
